@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#101713">
+  <title>NEXORA — مراسلة خاصة</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root{--bg:#0b100d;--panel:#111a14;--panel2:#17231a;--line:#26362a;--text:#edf5ee;--muted:#91a296;--accent:#a3e635;--danger:#ff7272}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
+    button,input{font:inherit}button{cursor:pointer;border:0} .hidden{display:none!important}
+    .app{max-width:1100px;margin:auto;min-height:100vh;padding:18px;display:flex;flex-direction:column}
+    header{display:flex;align-items:center;justify-content:space-between;padding:10px 4px 18px;border-bottom:1px solid var(--line)}
+    .brand{font-size:23px;font-weight:900;letter-spacing:2px;color:var(--accent)}.brand small{display:block;color:var(--muted);font-size:11px;letter-spacing:0;font-weight:500}
+    .userline{color:var(--muted);font-size:13px}.userline b{color:var(--text)}
+    .auth-wrap{width:100%;max-width:420px;margin:7vh auto;background:var(--panel);border:1px solid var(--line);padding:26px;border-radius:22px}
+    h1,h2,h3,p{margin-top:0}h1{font-size:24px;margin-bottom:8px} .sub{color:var(--muted);font-size:14px;line-height:1.8}
+    .tabs{display:flex;background:#0b120d;padding:4px;border-radius:12px;margin:22px 0 18px;gap:4px}
+    .tabs button{flex:1;padding:10px;border-radius:9px;background:transparent;color:var(--muted)}.tabs button.active{background:var(--panel2);color:var(--accent)}
+    label{display:block;color:var(--muted);font-size:13px;margin:13px 0 7px}
+    input{width:100%;padding:13px 14px;border:1px solid var(--line);border-radius:11px;background:#0b120d;color:var(--text);outline:none}
+    input:focus{border-color:var(--accent)}.primary{background:var(--accent);color:#17220b;padding:12px 16px;border-radius:11px;font-weight:800}
+    .wide{width:100%;margin-top:18px}.ghost{background:var(--panel2);color:var(--text);padding:9px 12px;border-radius:10px}
+    .danger{background:#3a1c1c;color:#ffb5b5;padding:8px 10px;border-radius:9px}
+    .notice{font-size:13px;line-height:1.7;margin-top:13px;color:var(--muted);min-height:22px}.notice.error{color:#ff9999}.notice.ok{color:var(--accent)}
+    .layout{display:grid;grid-template-columns:330px 1fr;gap:14px;flex:1;min-height:600px;padding-top:16px}
+    .sidebar,.chat{background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden;min-height:0}
+    .side-head{padding:16px;border-bottom:1px solid var(--line)}.side-head h2{font-size:18px;margin:0 0 12px}
+    .searchline{display:flex;gap:8px}.searchline input{min-width:0}.searchline button{white-space:nowrap}
+    .chat-list{overflow:auto;max-height:calc(100vh - 250px)}
+    .chat-item{width:100%;text-align:right;background:transparent;color:var(--text);padding:14px 16px;border-bottom:1px solid #1e2a21;display:flex;align-items:center;gap:11px}
+    .chat-item.active,.chat-item:hover{background:var(--panel2)}.avatar{width:42px;height:42px;border-radius:50%;background:#293b20;color:var(--accent);display:grid;place-items:center;font-weight:900;flex:none}
+    .chat-item strong{display:block;font-size:14px}.chat-item small{display:block;color:var(--muted);margin-top:4px}
+    .chat{display:flex;flex-direction:column}.chat-top{padding:14px 17px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+    .chat-top strong{display:block}.chat-top small{color:var(--muted)}
+    .messages{flex:1;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:10px;min-height:380px}
+    .bubble{max-width:min(78%,520px);padding:10px 13px;border-radius:14px;background:#202d23;align-self:flex-start;overflow-wrap:anywhere}
+    .bubble.mine{background:#30451f;color:#f2ffe4;align-self:flex-end}.bubble p{margin:0;white-space:pre-wrap;line-height:1.6}
+    .bubble footer{font-size:10px;color:#b6c4b6;margin-top:6px;display:flex;gap:9px;align-items:center}
+    .bubble footer button{background:transparent;color:#ffaaaa;padding:0;font-size:10px}
+    .composer{padding:13px;border-top:1px solid var(--line);display:flex;gap:9px}.composer input{flex:1;min-width:0}.composer button{min-width:76px}
+    .empty{margin:auto;text-align:center;color:var(--muted);padding:24px;line-height:1.9}.empty b{color:var(--accent)}
+    .mobile-back{display:none}
+    @media(max-width:760px){.app{padding:10px}.layout{display:block;min-height:calc(100vh - 90px)}.sidebar,.chat{min-height:calc(100vh - 105px)}.chat{display:none}.layout.chat-open .sidebar{display:none}.layout.chat-open .chat{display:flex}.mobile-back{display:inline-block}.chat-list{max-height:calc(100vh - 245px)}.messages{min-height:0}.auth-wrap{margin:5vh auto;padding:21px}}
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">NEXORA<small>مساحة محادثاتك الخاصة</small></div>
+    <div class="userline" id="userLine"></div>
+  </header>
+
+  <section class="auth-wrap" id="authPanel">
+    <h1>أهلًا بك في NEXORA</h1>
+    <p class="sub">أنشئ حسابًا باسم مستخدم وكلمة مرور، وابدأ محادثاتك.</p>
+    <div class="tabs">
+      <button id="loginTab" class="active" type="button">تسجيل الدخول</button>
+      <button id="signupTab" type="button">حساب جديد</button>
+    </div>
+    <form id="authForm">
+      <label for="username">اسم المستخدم</label>
+      <input id="username" autocomplete="username" minlength="3" maxlength="20" placeholder="مثال: khalid_17" required>
+      <label for="password">كلمة المرور</label>
+      <input id="password" type="password" autocomplete="current-password" minlength="8" placeholder="8 أحرف على الأقل" required>
+      <button class="primary wide" id="authSubmit">دخول</button>
+    </form>
+    <div class="notice" id="authNotice"></div>
+    <p class="sub" style="font-size:12px;margin:16px 0 0">مهم: لا يوجد بريد أو رقم هاتف لاستعادة كلمة المرور. احتفظ بها في مكان آمن.</p>
+  </section>
+
+  <main class="layout hidden" id="mainApp">
+    <aside class="sidebar">
+      <div class="side-head">
+        <h2>المحادثات</h2>
+        <div class="searchline">
+          <input id="findUser" placeholder="ابحث باسم المستخدم">
+          <button class="primary" id="findBtn">بحث</button>
+        </div>
+        <div class="notice" id="searchNotice"></div>
+      </div>
+      <div class="chat-list" id="chatList"></div>
+    </aside>
+    <section class="chat">
+      <div class="chat-top">
+        <div style="display:flex;align-items:center;gap:10px">
+          <button class="ghost mobile-back" id="backBtn">رجوع</button>
+          <div><strong id="chatName">اختر محادثة</strong><small id="chatStatus">ابدأ بالبحث عن مستخدم</small></div>
+        </div>
+        <button class="danger hidden" id="hideChatBtn">حذف من قائمتي</button>
+      </div>
+      <div class="messages" id="messages">
+        <div class="empty">مرحبًا بك في <b>NEXORA</b><br>ابحث عن اسم مستخدم لبدء محادثة.</div>
+      </div>
+      <form class="composer hidden" id="messageForm">
+        <input id="messageInput" maxlength="4000" placeholder="اكتب رسالتك..." autocomplete="off" required>
+        <button class="primary">إرسال</button>
+      </form>
+    </section>
+  </main>
+</div>
+
+<script>
+(() => {
+  const SUPABASE_URL = "ضع_رابط_مشروعك_هنا";
+  const SUPABASE_ANON_KEY = "ضع_مفتاح_anon_public_هنا";
+  const $ = id => document.getElementById(id);
+  const authPanel = $("authPanel"), mainApp = $("mainApp");
+  let db, user = null, mode = "login", activeChat = null, activeUsername = "", messageChannel = null;
+
+  function note(id, text, type="") {
+    const el=$(id); el.textContent=text; el.className="notice "+type;
+  }
+  function normalizeName(value){return value.trim().toLowerCase();}
+  function validName(value){return /^[a-z0-9_]{3,20}$/.test(value);}
+  function syntheticEmail(name){return name+"@nexora.invalid";}
+  function timeLabel(value){return new Date(value).toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"});}
+  function escapeText(value){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+
+  function setMode(next){
+    mode=next;
+    $("loginTab").classList.toggle("active",mode==="login");
+    $("signupTab").classList.toggle("active",mode==="signup");
+    $("authSubmit").textContent=mode==="login"?"دخول":"إنشاء الحساب";
+    $("password").autocomplete=mode==="login"?"current-password":"new-password";
+    note("authNotice","");
+  }
+  $("loginTab").onclick=()=>setMode("login");
+  $("signupTab").onclick=()=>setMode("signup");
+
+  async function init(){
+    if(SUPABASE_URL.startsWith("ضع_") || SUPABASE_ANON_KEY.startsWith("ضع_")){
+      note("authNotice","أولًا أضف رابط Supabase ومفتاح anon داخل الكود بعد تنفيذ ملف SQL.","error");
+      return;
+    }
+    db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+    const {data}=await db.auth.getSession();
+    if(data.session){user=data.session.user; await showApp();}
+  }
+
+  $("authForm").addEventListener("submit",async e=>{
+    e.preventDefault();
+    if(!db){note("authNotice","أضف إعدادات Supabase أولًا.","error");return;}
+    const name=normalizeName($("username").value), password=$("password").value;
+    if(!validName(name)){note("authNotice","اسم المستخدم يجب أن يكون 3–20 حرفًا إنجليزيًا صغيرًا أو رقمًا أو _","error");return;}
+    if(password.length<8){note("authNotice","كلمة المرور يجب أن تكون 8 أحرف على الأقل.","error");return;}
+    $("authSubmit").disabled=true;
+    note("authNotice",mode==="login"?"جارٍ تسجيل الدخول...":"جارٍ إنشاء الحساب...");
+    try{
+      if(mode==="signup"){
+        const {data,error}=await db.auth.signUp({email:syntheticEmail(name),password,options:{data:{username:name}}});
+        if(error) throw error;
+        if(!data.session){
+          note("authNotice","لم يتم تسجيل الدخول تلقائيًا. عطّل تأكيد البريد في إعدادات Supabase ثم جرّب مرة أخرى.","error");
+          return;
+        }
+        user=data.user;
+      }else{
+        const {data,error}=await db.auth.signInWithPassword({email:syntheticEmail(name),password});
+        if(error) throw error;
+        user=data.user;
+      }
+      await showApp();
+    }catch(err){
+      let msg=err.message||"حدث خطأ غير متوقع.";
+      if(/already|duplicate|unique/i.test(msg)) msg="اسم المستخدم مستخدم بالفعل، اختر اسمًا آخر.";
+      if(/invalid login credentials/i.test(msg)) msg="اسم المستخدم أو كلمة المرور غير صحيحة.";
+      note("authNotice",msg,"error");
+    }finally{$("authSubmit").disabled=false;}
+  });
+
+  async function showApp(){
+    authPanel.classList.add("hidden");mainApp.classList.remove("hidden");
+    $("userLine").innerHTML='أنت: <b>'+escapeText(user.user_metadata.username||"مستخدم")+'</b> · <button class="ghost" id="logoutBtn">خروج</button>';
+    $("logoutBtn").onclick=logout;
+    await loadChats();
+  }
+  async function logout(){
+    if(messageChannel) await db.removeChannel(messageChannel);
+    await db.auth.signOut(); user=null;activeChat=null;
+    mainApp.classList.add("hidden");authPanel.classList.remove("hidden");$("userLine").textContent="";
+  }
+
+  $("findBtn").onclick=searchUser;
+  $("findUser").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();searchUser();}});
+  async function searchUser(){
+    const name=normalizeName($("findUser").value);
+    if(!validName(name)){note("searchNotice","اكتب اسمًا من 3 إلى 20 حرفًا أو رقمًا أو _","error");return;}
+    note("searchNotice","جارٍ البحث...");
+    const {data,error}=await db.rpc("start_direct_chat",{p_username:name});
+    if(error){note("searchNotice",error.message.includes("USER_NOT_FOUND")?"لم يتم العثور على هذا المستخدم.":error.message,"error");return;}
+    note("searchNotice","تم فتح المحادثة.","ok");
+    await loadChats(); await openChat(data,name);
+  }
+
+  async function loadChats(){
+    const {data,error}=await db.from("conversation_members")
+      .select("conversation_id,user_id,profiles(username),conversations(created_at)")
+      .eq("user_id",user.id).is("hidden_at",null).order("joined_at",{ascending:false});
+    if(error){$("chatList").innerHTML='<div class="empty">تعذر تحميل المحادثات.</div>';return;}
+    $("chatList").innerHTML="";
+    if(!data.length){$("chatList").innerHTML='<div class="empty">لا توجد محادثات بعد.<br>ابحث عن اسم مستخدم للبدء.</div>';return;}
+    data.forEach(row=>{
+      const item=document.createElement("button");item.className="chat-item"+(activeChat===row.conversation_id?" active":"");
+      const other=(row.profiles||{}).username||"مستخدم";
+      item.innerHTML='<span class="avatar">'+escapeText(other.slice(0,1).toUpperCase())+'</span><span><strong>'+escapeText(other)+'</strong><small>افتح المحادثة</small></span>';
+      item.onclick=()=>openChat(row.conversation_id,other);
+      $("chatList").appendChild(item);
+    });
+  }
+
+  async function openChat(chatId,username){
+    activeChat=chatId;activeUsername=username;
+    $("mainApp").classList.add("chat-open");
+    $("chatName").textContent=username;$("chatStatus").textContent="محادثة خاصة";
+    $("messageForm").classList.remove("hidden");$("hideChatBtn").classList.remove("hidden");
+    await loadMessages();await loadChats();subscribeMessages();
+    $("messageInput").focus();
+  }
+
+  async function loadMessages(){
+    const {data,error}=await db.from("messages").select("id,sender_id,body,created_at")
+      .eq("conversation_id",activeChat).order("created_at",{ascending:true}).limit(300);
+    if(error){$("messages").innerHTML='<div class="empty">تعذر تحميل الرسائل.</div>';return;}
+    renderMessages(data||[]);
+  }
+  function renderMessages(rows){
+    const box=$("messages");box.innerHTML="";
+    if(!rows.length){box.innerHTML='<div class="empty">هذه بداية المحادثة.<br>أرسل أول رسالة.</div>';return;}
+    rows.forEach(m=>{
+      const mine=m.sender_id===user.id, bubble=document.createElement("div");
+      bubble.className="bubble"+(mine?" mine":"");
+      bubble.innerHTML='<p>'+escapeText(m.body)+'</p><footer><span>'+timeLabel(m.created_at)+'</span>'+(mine?'<button data-id="'+m.id+'">حذف</button>':"")+'</footer>';
+      const del=bubble.querySelector("button");
+      if(del) del.onclick=()=>deleteMessage(m.id);
+      box.appendChild(bubble);
+    });
+    box.scrollTop=box.scrollHeight;
+  }
+
+  async function deleteMessage(id){
+    if(!confirm("حذف هذه الرسالة نهائيًا؟"))return;
+    const {error}=await db.from("messages").delete().eq("id",id);
+    if(error) alert(error.message); else await loadMessages();
+  }
+  $("messageForm").addEventListener("submit",async e=>{
+    e.preventDefault();const body=$("messageInput").value.trim();if(!body||!activeChat)return;
+    $("messageInput").value="";
+    const {error}=await db.from("messages").insert({conversation_id:activeChat,sender_id:user.id,body});
+    if(error){alert("لم يتم إرسال الرسالة: "+error.message);$("messageInput").value=body;}
+  });
+  $("hideChatBtn").onclick=async()=>{
+    if(!confirm("إزالة المحادثة من قائمتك؟ لن تُحذف عند الطرف الآخر."))return;
+    const {error}=await db.from("conversation_members").update({hidden_at:new Date().toISOString()})
+      .eq("conversation_id",activeChat).eq("user_id",user.id);
+    if(error){alert(error.message);return;}
+    activeChat=null;$("chatName").textContent="اختر محادثة";$("chatStatus").textContent="ابحث عن مستخدم";
+    $("messages").innerHTML='<div class="empty">اختر محادثة من القائمة.</div>';
+    $("messageForm").classList.add("hidden");$("hideChatBtn").classList.add("hidden");
+    $("mainApp").classList.remove("chat-open");await loadChats();
+  };
+  $("backBtn").onclick=()=>$("mainApp").classList.remove("chat-open");
+
+  function subscribeMessages(){
+    if(messageChannel) db.removeChannel(messageChannel);
+    messageChannel=db.channel("chat-"+activeChat).on("postgres_changes",
+      {event:"*",schema:"public",table:"messages",filter:"conversation_id=eq."+activeChat},
+      ()=>loadMessages()).subscribe();
+  }
+  init();
+})();
+</script>
+</body>
+</html>
